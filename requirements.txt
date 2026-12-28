@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+psycopg[binary,pool]
+openai
+argon2-cffi
+itsdangerous
+python-dotenv

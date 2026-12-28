@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our-Cutie</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head><body>
+<form id="login" hidden>
+  <h1>Our-Cutie</h1>
+  <input name="username" placeholder="Username" minlength="3" maxlength="24" required autocomplete="username">
+  <input name="password" type="password" placeholder="Password (8+ characters)" minlength="8" required autocomplete="current-password">
+  <input name="invite" placeholder="Invite code (new accounts only)">
+  <button value="login">Log in</button>
+  <button value="register" class="ghost">Create account</button>
+  <p id="loginError" role="alert"></p>
+  <small>Messages are sent to outside AI services, which may use them. Don't share private details.</small>
+</form>
+<div id="app" hidden>
+  <aside id="side">
+    <button id="newChat">New chat</button>
+    <ul id="chats"></ul>
+    <button id="logout" class="ghost">Log out</button>
+  </aside>
+  <main>
+    <header><button id="menu" class="ghost">Chats</button><b id="who"></b><span id="left"></span></header>
+    <div id="body">
+    <div id="stage" hidden><div id="art"></div></div>
+    <div id="talk">
+    <div id="log" aria-live="polite"></div>
+    <form id="ask">
+      <textarea name="q" rows="2" maxlength="2000" placeholder="Ask something" required></textarea>
+      <button>Send</button>
+    </form>
+    </div>
+    </div>
+  </main>
+</div>
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+"@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.1.0/lib/three-vrm.module.min.js"}}</script>
+<script type="module" src="/static/stage.js"></script>
+<script src="/static/app.js"></script>
+</body></html>
