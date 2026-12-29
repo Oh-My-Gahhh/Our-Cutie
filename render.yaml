@@ -14,10 +14,11 @@ services:
       - {key: GEMINI_MODEL, value: gemini-3.1-flash-lite}
       - {key: DEEPSEEK_MODEL, value: deepseek-flash}
       - {key: DATABASE_URL, sync: false}
-      - {key: INVITE_CODE, sync: false}
       - {key: GEMINI_API_KEY, sync: false}
       - {key: DEEPSEEK_API_KEY, sync: false}
       - {key: OPENROUTER_API_KEY, sync: false}
       - {key: OPENROUTER_MODEL, sync: false}
       - {key: NVIDIA_API_KEY, sync: false}
       - {key: NVIDIA_MODEL, sync: false}
+      - {key: BREVO_API_KEY, sync: false}
+      - {key: MAIL_FROM, sync: false}

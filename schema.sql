@@ -18,3 +18,11 @@ CREATE TABLE IF NOT EXISTS usage_daily (
   day DATE NOT NULL, count INT NOT NULL, PRIMARY KEY (user_id, day));
 CREATE INDEX IF NOT EXISTS conv_user ON conversations (user_id, updated_at DESC);
 CREATE INDEX IF NOT EXISTS msg_conv ON messages (conversation_id, id);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS verified BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar BYTEA;
+CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users (lower(email));
+CREATE TABLE IF NOT EXISTS codes (
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, purpose TEXT NOT NULL,
+  code_hash TEXT NOT NULL, sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  attempts INT NOT NULL DEFAULT 0, PRIMARY KEY (user_id, purpose));

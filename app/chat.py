@@ -1,4 +1,5 @@
 import json, os
+import anyio
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -74,19 +75,15 @@ async def history(cid: int, uid: int = Depends(current_user)):
     return await q("SELECT role,content FROM messages WHERE conversation_id=%s ORDER BY id", cid)
 
 
-@router.post("/conversations/{cid}/messages")
-async def ask(cid: int, body: Ask, uid: int = Depends(current_user)):
-    chat = await owned(cid, uid)
+async def take_quota(uid):
     if not await q("INSERT INTO usage_daily VALUES (%s,CURRENT_DATE,1) ON CONFLICT (user_id,day) "
-                   "DO UPDATE SET count=usage_daily.count+1 WHERE usage_daily.count<%s RETURNING count",
-                   uid, LIMIT):
+                   "DO UPDATE SET count=usage_daily.count+1 WHERE usage_daily.count<%s RETURNING count", uid, LIMIT):
         raise HTTPException(429, "No messages left today. Come back tomorrow.")
-    mid = (await q("INSERT INTO messages (conversation_id,role,content) VALUES (%s,'user',%s) RETURNING id",
-                   cid, body.content))[0]["id"]
-    await q("UPDATE conversations SET updated_at=now(), title=CASE WHEN title='New chat' "
-            "THEN %s ELSE title END WHERE id=%s", body.content[:40], cid)
-    past = await q("SELECT role,content FROM (SELECT id,role,content FROM messages WHERE "
-                   "conversation_id=%s ORDER BY id DESC LIMIT 20) t ORDER BY id", cid)
+
+
+async def respond(chat, cid, uid, mid=None, old=0):
+    past = await q("SELECT role,content FROM (SELECT id,role,content FROM messages WHERE conversation_id=%s "
+                   "AND id<>%s ORDER BY id DESC LIMIT 20) t ORDER BY id", cid, old)
     system = RULES.format(name=chat["name"], prompt=chat["system_prompt"])
     prompt = [{"role": "system", "content": system}, *past]
 
@@ -98,14 +95,48 @@ async def ask(cid: int, body: Ask, uid: int = Depends(current_user)):
                 yield f"data: {json.dumps({'t': text})}\n\n"
         except Exception as e:
             print(f"chat error: {e}", flush=True)
-            if not reply:  # nothing came back: undo the question and refund it
+            if not reply and mid:  # nothing came back: undo the question and refund it
                 await q("DELETE FROM messages WHERE id=%s", mid)
                 await q("UPDATE usage_daily SET count=count-1 WHERE user_id=%s AND day=CURRENT_DATE", uid)
             yield f"data: {json.dumps({'error': 'The reply failed. Try again.'})}\n\n"
         finally:
-            if reply:
+            with anyio.CancelScope(shield=True):  # keep partial reply on Stop
+              if reply:
+                if old:
+                    await q("DELETE FROM messages WHERE id=%s", old)
                 await q("INSERT INTO messages (conversation_id,role,content) VALUES (%s,'assistant',%s)",
                         cid, reply)
 
     return StreamingResponse(events(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@router.post("/conversations/{cid}/messages")
+async def ask(cid: int, body: Ask, uid: int = Depends(current_user)):
+    chat = await owned(cid, uid)
+    await take_quota(uid)
+    mid = (await q("INSERT INTO messages (conversation_id,role,content) VALUES (%s,'user',%s) RETURNING id",
+                   cid, body.content))[0]["id"]
+    await q("UPDATE conversations SET updated_at=now(), title=CASE WHEN title='New chat' "
+            "THEN %s ELSE title END WHERE id=%s", body.content[:40], cid)
+    return await respond(chat, cid, uid, mid=mid)
+
+
+@router.post("/conversations/{cid}/regenerate")
+async def regenerate(cid: int, uid: int = Depends(current_user)):
+    chat = await owned(cid, uid)
+    last = await q("SELECT id,role FROM messages WHERE conversation_id=%s ORDER BY id DESC LIMIT 1", cid)
+    if not last:
+        raise HTTPException(400, "Nothing to retry")
+    await take_quota(uid)
+    return await respond(chat, cid, uid, old=last[0]["id"] if last[0]["role"] == "assistant" else 0)
+
+
+class Rename(BaseModel):
+    title: str = Field(min_length=1, max_length=40)
+
+
+@router.patch("/conversations/{cid}")
+async def rename(cid: int, body: Rename, uid: int = Depends(current_user)):
+    await q("UPDATE conversations SET title=%s WHERE id=%s AND user_id=%s", body.title, cid, uid)
+    return {"ok": True}
