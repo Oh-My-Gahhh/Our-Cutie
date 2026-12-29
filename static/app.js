@@ -165,18 +165,38 @@ function face() {
 }
 $("#profileBtn").onclick = () => $("#profile").showModal();
 $("#close").onclick = () => $("#profile").close();
+async function upload(canvas) {
+  const body = await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
+  const r = await fetch("/api/avatar", {method: "POST", body});
+  if (!r.ok) throw new Error();
+  face();
+}
+function square() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  return c;
+}
 $("#file").onchange = async e => {
   try {
-    const bmp = await createImageBitmap(e.target.files[0]), c = document.createElement("canvas");
+    const bmp = await createImageBitmap(e.target.files[0]), c = square();
     const side = Math.min(bmp.width, bmp.height);
-    c.width = c.height = 256;
     c.getContext("2d").drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256);
-    const body = await new Promise(done => c.toBlob(done, "image/jpeg", 0.85));
-    const r = await fetch("/api/avatar", {method: "POST", body});
-    if (!r.ok) throw new Error();
-    face();
+    await upload(c);
   } catch { alert("Couldn't use that picture."); }
 };
+for (const [icon, color] of [["🌸","#ffb3d1"],["🐱","#ffd59e"],["🦊","#b39dff"],["🍓","#c9f2c7"],["🌙","#3b4085"],["⭐","#6ec6ff"]]) {
+  const b = el("button", icon, "ghost");
+  b.type = "button";
+  b.style.background = color;
+  b.onclick = async () => {
+    const c = square(), x = c.getContext("2d");
+    x.fillStyle = color; x.fillRect(0, 0, 256, 256);
+    x.font = "150px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(icon, 128, 140);
+    try { await upload(c); } catch { alert("Couldn't set that avatar."); }
+  };
+  $("#presets").append(b);
+}
 $("#remove").onclick = async () => {
   const password = prompt("Type your password to delete your account and chats");
   if (!password) return;

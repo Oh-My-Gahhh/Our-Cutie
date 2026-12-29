@@ -18,6 +18,11 @@ class Login(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+class SignIn(BaseModel):
+    username: str = Field(min_length=3, max_length=120)  # username or email
+    password: str = Field(min_length=8, max_length=128)
+
+
 class Register(Login):
     email: str = Field(max_length=120, pattern=EMAIL)
 
@@ -81,9 +86,17 @@ async def use_code(email, code, purpose):
 @router.post("/register")
 async def register(body: Register, request: Request):
     name, email = body.username.lower(), body.email.lower()
-    # free up names held by sign-ups that were never verified
-    await q("DELETE FROM users WHERE NOT verified AND email IS NOT NULL AND created_at < now() - interval '15 minutes' "
-            "AND (username=%s OR lower(email)=%s)", name, email)
+    # an unverified sign-up can be redone (e.g. after a typo in the email)
+    for old in await q("SELECT id,password_hash,lower(email) email, created_at < now() - interval '15 minutes' stale "
+                       "FROM users WHERE NOT verified AND email IS NOT NULL AND (username=%s OR lower(email)=%s)", name, email):
+        mine = old["email"] == email or old["stale"]
+        if not mine:
+            try:
+                mine = await asyncio.to_thread(ph.verify, old["password_hash"], body.password)
+            except Exception:
+                pass
+        if mine:
+            await q("DELETE FROM users WHERE id=%s", old["id"])
     hashed = await asyncio.to_thread(ph.hash, body.password)  # Argon2, salted
     rows = await q("INSERT INTO users (username,email,password_hash) VALUES (%s,%s,%s) "
                    "ON CONFLICT DO NOTHING RETURNING id", name, email, hashed)
@@ -137,9 +150,9 @@ async def check(rows, password, name):
 
 
 @router.post("/login")
-async def login(body: Login, request: Request):
+async def login(body: SignIn, request: Request):
     name = body.username.lower()
-    rows = await q("SELECT id,password_hash,email,verified FROM users WHERE username=%s", name)
+    rows = await q("SELECT id,password_hash,email,verified FROM users WHERE username=%s OR lower(email)=%s", name, name)
     await check(rows, body.password, name)
     u = rows[0]
     if u["email"] and not u["verified"]:
