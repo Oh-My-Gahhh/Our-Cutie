@@ -12,7 +12,7 @@ light.position.set(1, 1, 2);
 scene.add(light, new THREE.AmbientLight(0xffffff, 0.8));
 const loader = new GLTFLoader();
 loader.register(p => new VRMLoaderPlugin(p));
-let headY = 1.4, vrm, emoter, token = 0, talking = false;
+let top = 1.7, headY = 1.4, vrm, emoter, token = 0, talking = false;
 renderer.domElement.addEventListener("pointerdown", () => emoter?.play());
 
 window.stage = {
@@ -37,6 +37,7 @@ window.stage = {
       vrm.scene.updateMatrixWorld(true);
       const head = vrm.humanoid.getNormalizedBoneNode("head").getWorldPosition(new THREE.Vector3());
       headY = head.y;
+      top = new THREE.Box3().setFromObject(vrm.scene).max.y;
       art.textContent = "";
     } catch { /* no model file: keep the picture */ }
   }
@@ -48,9 +49,9 @@ renderer.setAnimationLoop(() => {
   if (!w || !h) return;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  // tall panel: whole body with room for gestures; wide panel: upper body
-  if (camera.aspect < 0.8) camera.position.set(0, headY * 0.6, Math.max(3.3, 0.9 / (0.536 * camera.aspect)));
-  else camera.position.set(0, headY - 0.3, 2.1);
+  // tall panel: whole body; wide panel: upper body, always with the top of the head
+  const k = 0.536, bottom = camera.aspect < 0.8 ? 0 : headY - 0.6, view = top + 0.12 - bottom;
+  camera.position.set(0, bottom + view / 2, Math.max(view / k, 0.9 / (k * camera.aspect)) + 0.15);
   camera.updateProjectionMatrix();
   emoter?.update(dt, t, talking);
   renderer.render(scene, camera);

@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
-from . import account, auth, chat, db
+from . import account, auth, chat, db, discord
 
 
 @asynccontextmanager
@@ -24,6 +24,7 @@ app.add_middleware(SessionMiddleware, secret_key=os.environ["SESSION_SECRET"],
 app.include_router(auth.router)
 app.include_router(chat.router)
 app.include_router(account.router)
+app.include_router(discord.router)
 app.mount("/static", StaticFiles(directory=db.ROOT / "static"), name="static")
 
 
