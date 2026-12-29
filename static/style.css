@@ -10,7 +10,7 @@ button:active{transform:scale(.96)}
 input,textarea{width:100%;outline:0;font-size:16px}input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ripple{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:#fff8;pointer-events:none;animation:ripple .6s forwards}
-.primary,#auth form>button,a.cta{background:linear-gradient(100deg,var(--accent),#b39dff,var(--accent));background-size:200%;color:#15112b!important;border:0;animation:shine 4s linear infinite}
+.primary,#auth form>button:not(.peek),a.cta{background:linear-gradient(100deg,var(--accent),#b39dff,var(--accent));background-size:200%;color:#15112b!important;border:0;animation:shine 4s linear infinite}
 #fx,#sparks{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 #sparks{width:100%;height:100%}
 #fx i{position:absolute;width:50vmax;height:50vmax;border-radius:50%;background:radial-gradient(circle,var(--accent),transparent 65%);opacity:.3;animation:drift 16s ease-in-out infinite alternate;left:-15vmax;top:-20vmax;transition:background .5s}
@@ -113,6 +113,6 @@ dialog{margin-bottom:0;width:100%;max-width:100%;border-radius:28px 28px 0 0}.fe
 :is(.pick,.chip,.names div,#chats li,#auth form>*,aside>button):nth-child(3){animation-delay:.16s}
 :is(#auth form>*,aside>button):nth-child(n+4){animation-delay:.24s}
 dialog[open]{animation:pop .4s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{from{opacity:0;transform:scale(.85) translateY(24px)}}
-.primary::after,a.cta::after,#auth form>button::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,#fff9,transparent 60%);transform:translateX(-120%);transition:transform .6s;pointer-events:none}
-a.cta{position:relative;overflow:hidden}.primary:hover::after,a.cta:hover::after,#auth form>button:hover::after{transform:translateX(120%)}
+.primary::after,a.cta::after,#auth form>button:not(.peek)::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,#fff9,transparent 60%);transform:translateX(-120%);transition:transform .6s;pointer-events:none}
+a.cta{position:relative;overflow:hidden}.primary:hover::after,a.cta:hover::after,#auth form>button:not(.peek):hover::after{transform:translateX(120%)}
 ::view-transition-new(root){animation:reveal .6s ease-in}@keyframes reveal{from{clip-path:circle(0 at 0 100%)}to{clip-path:circle(150% at 0 100%)}}

@@ -23,6 +23,8 @@ async function api(path, method = "GET", body, signal) {
     if (r.ok)
         return r;
     const e = await r.json().catch(() => ({}));
+    if (r.status >= 500 && !e.detail)
+        throw new Error("Server error. Check the server terminal or Render logs.");
     throw new Error(typeof e.detail === "string" ? e.detail : "Check what you typed and try again.");
 }
 const get = async (p) => (await api(p)).json();
@@ -303,7 +305,7 @@ for (const f of all("[data-view]"))
     f.onsubmit = async (e) => {
         e.preventDefault();
         const name = f.dataset.view, body = Object.fromEntries(new FormData(f));
-        const note = f.querySelector(".note"), submit = f.querySelector("button");
+        const note = f.querySelector(".note"), submit = f.querySelector("button:not(.peek)");
         if (name === "signup" && body.password !== body.confirm) {
             note.textContent = "Passwords don't match.";
             return;

@@ -26,6 +26,9 @@ def hide(email):  # emails are stored only as keyed hashes
 
 
 async def init():
+    missing = [n for n in ("HASH_KEY", "SESSION_SECRET") if not os.getenv(n)]
+    if missing:  # fail at startup instead of on the first sign-up
+        raise RuntimeError(f"Missing in .env or Render Environment: {', '.join(missing)}")
     await pool.open()
     await q((ROOT / "schema.sql").read_text())
     for u in await q("SELECT id,email FROM users WHERE email LIKE '%@%'"):  # hash old plain emails

@@ -24,6 +24,7 @@ async function api(path: string, method = "GET", body?: unknown, signal?: AbortS
     body: body === undefined ? undefined : JSON.stringify(body) });
   if (r.ok) return r;
   const e = await r.json().catch(() => ({}));
+  if (r.status >= 500 && !e.detail) throw new Error("Server error. Check the server terminal or Render logs.");
   throw new Error(typeof e.detail === "string" ? e.detail : "Check what you typed and try again.");
 }
 const get = async <T>(p: string): Promise<T> => (await api(p)).json();
@@ -251,7 +252,7 @@ window.onhashchange = view;
 for (const f of all<HTMLFormElement>("[data-view]")) f.onsubmit = async e => {
   e.preventDefault();
   const name = f.dataset.view!, body = Object.fromEntries(new FormData(f)) as Record<string, string>;
-  const note = f.querySelector(".note")!, submit = f.querySelector("button")!;
+  const note = f.querySelector(".note")!, submit = f.querySelector<HTMLButtonElement>("button:not(.peek)")!;
   if (name === "signup" && body.password !== body.confirm) { note.textContent = "Passwords don't match."; return; }
   const path = ({ login: "login", signup: "register", verify: "verify", forgot: "send-code", reset: "reset" } as Record<string, string>)[name];
   if (name === "forgot") body.purpose = "reset";
