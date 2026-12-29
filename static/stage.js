@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {VRMLoaderPlugin, VRMUtils} from "@pixiv/three-vrm";
+import {createEmoter} from "/static/emote.js";
 
 const box = document.querySelector("#stage"), art = document.querySelector("#art");
 const renderer = new THREE.WebGLRenderer({alpha: true, antialias: true});
@@ -11,13 +12,15 @@ light.position.set(1, 1, 2);
 scene.add(light, new THREE.AmbientLight(0xffffff, 0.8));
 const loader = new GLTFLoader();
 loader.register(p => new VRMLoaderPlugin(p));
-let vrm, token = 0, talking = false;
+let headY = 1.4, vrm, emoter, token = 0, talking = false;
+renderer.domElement.addEventListener("pointerdown", () => emoter?.play());
 
 window.stage = {
   talk: on => talking = on,
+  play: (name, at) => emoter?.play(name, at),
   async show(slug, name) {
     const mine = ++token;
-    if (vrm) { scene.remove(vrm.scene); VRMUtils.deepDispose(vrm.scene); vrm = null; }
+    if (vrm) { emoter?.remove(); emoter = null; scene.remove(vrm.scene); VRMUtils.deepDispose(vrm.scene); vrm = null; }
     // shown until (or instead of) a 3D model: your picture, else the initial
     art.textContent = name[0];
     const img = new Image();
@@ -29,13 +32,11 @@ window.stage = {
       if (mine !== token) return;
       vrm = gltf.userData.vrm;
       VRMUtils.rotateVRM0(vrm);
-      const s = vrm.meta.metaVersion === "0" ? 1 : -1;  // lower arms from T-pose
-      vrm.humanoid.getNormalizedBoneNode("leftUpperArm").rotation.z = 1.2 * s;
-      vrm.humanoid.getNormalizedBoneNode("rightUpperArm").rotation.z = -1.2 * s;
       scene.add(vrm.scene);
+      emoter = createEmoter(vrm, scene);
       vrm.scene.updateMatrixWorld(true);
       const head = vrm.humanoid.getNormalizedBoneNode("head").getWorldPosition(new THREE.Vector3());
-      camera.position.set(0, head.y - 0.15, 1.5);
+      headY = head.y;
       art.textContent = "";
     } catch { /* no model file: keep the picture */ }
   }
@@ -47,12 +48,10 @@ renderer.setAnimationLoop(() => {
   if (!w || !h) return;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
+  // tall panel: whole body with room for gestures; wide panel: upper body
+  if (camera.aspect < 0.8) camera.position.set(0, headY * 0.6, Math.max(3.3, 0.9 / (0.536 * camera.aspect)));
+  else camera.position.set(0, headY - 0.3, 2.1);
   camera.updateProjectionMatrix();
-  if (vrm) {
-    vrm.expressionManager?.setValue("aa", talking ? Math.abs(Math.sin(t * 11)) * 0.7 : 0);
-    vrm.expressionManager?.setValue("blink", t % 4 < 0.12 ? 1 : 0);
-    vrm.humanoid.getNormalizedBoneNode("spine").rotation.x = Math.sin(t * 1.5) * 0.015;
-    vrm.update(dt);
-  }
+  emoter?.update(dt, t, talking);
   renderer.render(scene, camera);
 });

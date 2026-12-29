@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -19,9 +21,15 @@ async def q(sql, *args):
         return await cur.fetchall() if cur.description else []
 
 
+def hide(email):  # emails are stored only as keyed hashes
+    return hmac.new(os.environ["HASH_KEY"].encode(), email.strip().lower().encode(), hashlib.sha256).hexdigest()
+
+
 async def init():
     await pool.open()
     await q((ROOT / "schema.sql").read_text())
+    for u in await q("SELECT id,email FROM users WHERE email LIKE '%@%'"):  # hash old plain emails
+        await q("UPDATE users SET email=%s WHERE id=%s", hide(u["email"]), u["id"])
     for c in CHARACTERS:  # characters.json is the source of truth
         await q("INSERT INTO characters (slug,name,tagline,system_prompt,greeting,theme_color) "
                 "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (slug) DO UPDATE SET name=EXCLUDED.name, "

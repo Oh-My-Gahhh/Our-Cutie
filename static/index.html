@@ -1,55 +1,80 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<meta name="theme-color" content="#0b0a1a">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
 <title>Our-Cutie</title>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/style.css">
-</head><body>
-<div id="petals" aria-hidden="true"></div>
-<main id="auth" class="card" hidden>
-<h1>Our-Cutie</h1>
-<nav><a href="#login">Log in</a><a href="#signup">Sign up</a></nav>
-<form data-view="login" hidden><h2>Welcome back</h2><label>Username or email<input name="username" type="text" required minlength="3" maxlength="120" autocomplete="username"></label><label>Password<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><button>Log in</button><p class="note" role="status"></p><p class="links"><a href="#forgot">Forgot password?</a></p></form>
-<form data-view="signup" hidden><h2>Create your account</h2><label>Username<input name="username" type="text" required minlength="3" maxlength="24" pattern="\w+" title="Letters, numbers and _" autocomplete="username"></label><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password (8+ characters)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><label>Confirm password<input name="confirm" type="password" required minlength="8" autocomplete="new-password"></label><button>Sign up</button><p class="note" role="status"></p><p class="links">Already have an account? <a href="#login">Log in</a></p></form>
-<form data-view="verify" hidden><h2>Check your email</h2><label>Email<input name="email" type="email" required autocomplete="email"></label><label>6-digit code<input name="code" type="text" required inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code"></label><button>Verify email</button><p class="note" role="status"></p><p class="links"><a href="#" class="resend">Resend code</a> <a href="#signup">Wrong email? Sign up again</a> <a href="#login">Back</a></p></form>
-<form data-view="forgot" hidden><h2>Reset your password</h2><label>Email<input name="email" type="email" required autocomplete="email"></label><button>Email me a code</button><p class="note" role="status"></p><p class="links"><a href="#login">Back to log in</a></p></form>
-<form data-view="reset" hidden><h2>Choose a new password</h2><label>Email<input name="email" type="email" required autocomplete="email"></label><label>6-digit code<input name="code" type="text" required inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code"></label><label>New password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><button>Save password</button><p class="note" role="status"></p><p class="links"><a href="#" class="resend">Resend code</a> <a href="#login">Back</a></p></form>
-<small>Messages are sent to outside AI services. Don't share private details.</small>
-</main>
-<dialog id="profile" class="card">
-  <img id="me" alt="Your avatar">
-  <div id="presets" aria-label="Ready-made avatars"></div>
-  <label>Change avatar <input id="file" type="file" accept="image/*"></label>
-  <button id="close">Done</button>
-  <button id="remove" class="ghost">Delete my account</button>
-</dialog>
-<div id="app" hidden>
-  <aside id="side">
-    <button id="newChat">New chat</button>
-    <input id="search" placeholder="Search chats"><ul id="chats"></ul>
-    <button id="profileBtn" class="ghost">Profile</button>
-    <button id="themeBtn" class="ghost">Light or dark</button>
-    <button id="logout" class="ghost">Log out</button>
-  </aside>
-  <main>
-    <header><button id="menu" class="ghost">Chats</button><b id="who"></b><span id="left"></span><button id="retry" class="ghost">Retry</button><button id="export" class="ghost">Export</button></header>
-    <div id="body">
-    <div id="stage" hidden><div id="art"></div></div>
-    <div id="talk">
-    <div id="log" aria-live="polite"></div>
-    <form id="ask">
-      <textarea name="q" rows="2" maxlength="2000" placeholder="Ask something" required></textarea>
-      <button type="button" id="mic" class="ghost">Speak</button><button id="send">Send</button>
-    </form>
-    </div>
-    </div>
-  </main>
-</div>
 <script type="importmap">{"imports":{
 "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
 "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
 "@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.1.0/lib/three-vrm.module.min.js"}}</script>
-<script type="module" src="/static/stage.js"></script>
-<script src="/static/app.js"></script>
+<script type="module" src="/static/app.js"></script>
+<script type="module" src="/static/home.js"></script>
+<script type="module" src="/static/account.js"></script>
+<script type="module" src="/static/fx.js"></script>
+<script type="module" src="/static/extras.js"></script>
+<script type="module" src="/static/pwa.js"></script>
+</head><body>
+<div id="fx" aria-hidden="true"><i></i><i></i><i></i></div>
+<section id="home" hidden>
+  <header><b class="logo">♥ Our-Cutie</b><a href="#login">Log in</a><a href="#signup" class="cta">Sign up</a></header>
+  <h1>Ask anything.<br><span>Get answered in character.</span></h1>
+  <a href="#signup" class="cta big">Start chatting</a>
+  <div class="hero"><canvas id="trio" aria-label="Three characters in 3D"></canvas></div>
+  <div class="names"><div style="--c:#b39dff"><b>Citlali</b><small>Flustered elder shaman</small></div><div style="--c:#ff7eb6"><b>Yae Miko</b><small>Sly shrine maiden</small></div><div style="--c:#ffc857"><b>Agnes Tachyon</b><small>Eccentric speed scientist</small></div></div>
+  <div class="features"><article class="reveal"><span>💬</span><h3>In character</h3><p>Every answer keeps her voice, and the facts stay straight.</p></article><article class="reveal"><span>🎙️</span><h3>Talk and listen</h3><p>Speak your question or have the reply read aloud.</p></article><article class="reveal"><span>🔒</span><h3>Yours</h3><p>Hashed passwords, saved chats, and delete everything any time.</p></article></div>
+  <footer><p class="contact">Made by <b>Miku</b> (Ohh My Gahhh)<br><a href="https://www.reddit.com/user/yokeswaran_n" target="_blank" rel="noopener">Reddit: u/yokeswaran_n</a> · <a href="https://discord.com/users/895560596064464956" target="_blank" rel="noopener">Discord: 895560596064464956</a></p><small>© 2026 Miku · MIT License</small></footer>
+</section>
+<main id="auth" class="card" hidden>
+<h1>Our-Cutie</h1>
+<a href="#home" class="back">← Home</a>
+<form data-view="login" hidden><h2>Welcome back</h2><label>Username or email<input name="username" type="text" required minlength="3" maxlength="120" autocomplete="username"></label><label>Password<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><button>Log in</button><p class="note" role="status"></p><p class="links"><a href="#forgot">Forgot password?</a></p></form>
+<form data-view="signup" hidden><h2>Create your account</h2><label>Username (letters, numbers, _)<input name="username" type="text" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" title="Letters, numbers and _" autocomplete="username"></label><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><ul class="rules"><li data-r=".{8,}">8 or more characters</li><li data-r="[a-z]">A lowercase letter</li><li data-r="[A-Z]">An uppercase letter</li><li data-r="\d">A number</li><li data-r="[^A-Za-z0-9]">A symbol</li></ul><label>Confirm password<input name="confirm" type="password" required minlength="8" autocomplete="new-password"></label><button>Sign up</button><p class="note" role="status"></p><p class="links">Already have an account? <a href="#login">Log in</a></p></form>
+<form data-view="verify" hidden><h2>Check your email</h2><label>Email<input name="email" type="email" required autocomplete="email"></label><label>6-digit code<input name="code" type="text" required inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code"></label><button>Verify email</button><p class="note" role="status"></p><p class="links"><a href="#" class="resend">Resend code</a> <a href="#signup">Wrong email? Sign up again</a> <a href="#login">Back</a></p></form>
+<form data-view="forgot" hidden><h2>Reset your password</h2><label>Email<input name="email" type="email" required autocomplete="email"></label><button>Email me a code</button><p class="note" role="status"></p><p class="links"><a href="#login">Back to log in</a></p></form>
+<form data-view="reset" hidden><h2>Choose a new password</h2><label>Email<input name="email" type="email" required autocomplete="email"></label><label>6-digit code<input name="code" type="text" required inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code"></label><label>New password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><ul class="rules"><li data-r=".{8,}">8 or more characters</li><li data-r="[a-z]">A lowercase letter</li><li data-r="[A-Z]">An uppercase letter</li><li data-r="\d">A number</li><li data-r="[^A-Za-z0-9]">A symbol</li></ul><button>Save password</button><p class="note" role="status"></p><p class="links"><a href="#" class="resend">Resend code</a> <a href="#login">Back</a></p></form>
+<small>Messages are sent to outside AI services. Don't share private details.</small>
+</main>
+<dialog id="profile"><form method="dialog">
+  <h2>Your profile</h2>
+  <img id="me" alt="" src="/static/icon.svg">
+  <div id="presets"></div>
+  <label>Upload a picture <input id="file" type="file" accept="image/*"></label>
+  <button>Done</button>
+  <details><summary>Delete account</summary><input id="delpass" type="password" placeholder="Your password" autocomplete="current-password"><button type="button" id="remove">Delete forever</button></details>
+</form></dialog>
+<dialog id="account"><h2>Account</h2><p id="info"></p>
+<details><summary>Change username</summary><form data-path="/username"><input name="username" type="text" placeholder="New username" aria-label="New username" required pattern="[A-Za-z0-9_]{3,24}" title="3-24 letters, numbers or _"><input name="password" type="password" placeholder="Current password" aria-label="Current password" required autocomplete="current-password"><button>Save username</button></form></details>
+<details><summary>Change password</summary><form data-path="/password"><input name="password" type="password" placeholder="Current password" aria-label="Current password" required autocomplete="current-password"><input name="new" type="password" placeholder="New password" aria-label="New password" required minlength="8" autocomplete="new-password"><small>8+ characters with upper and lowercase, a number and a symbol.</small><button>Save password</button></form></details>
+<details><summary>Change email</summary><form data-path="/email"><input name="email" type="email" placeholder="New email" aria-label="New email" required ><input name="password" type="password" placeholder="Current password" aria-label="Current password" required autocomplete="current-password"><button>Send code</button></form></details>
+<details><summary>Confirm new email</summary><form data-path="/email/confirm"><input name="email" type="email" placeholder="New email" aria-label="New email" required ><input name="code" type="text" placeholder="6-digit code" aria-label="6-digit code" required inputmode="numeric" pattern="[0-9]{6}"><button>Confirm</button></form></details>
+<details><summary>Sign out other devices</summary><form data-path="/logout-all"><input name="password" type="password" placeholder="Current password" aria-label="Current password" required autocomplete="current-password"><button>Sign them out</button></form></details>
+<details><summary>Delete all chats</summary><form data-path="/clear-chats"><input name="password" type="password" placeholder="Current password" aria-label="Current password" required autocomplete="current-password"><button>Delete chats</button></form></details>
+<p id="anote" role="status"></p><button type="button" id="download">Download my chats</button>
+<button type="button" id="closeAccount">Close</button>
+<p class="contact">Made by <b>Miku</b> (Ohh My Gahhh)<br><a href="https://www.reddit.com/user/yokeswaran_n" target="_blank" rel="noopener">Reddit: u/yokeswaran_n</a> · <a href="https://discord.com/users/895560596064464956" target="_blank" rel="noopener">Discord: 895560596064464956</a></p></dialog>
+<div id="app" hidden>
+  <aside>
+    <strong class="brand">♥ Our-Cutie</strong>
+    <button id="newChat" class="primary">+ New chat</button>
+    <input id="search" placeholder="Search chats">
+    <ul id="chats"></ul>
+    <button id="accountBtn">Account</button><button id="profileBtn">Profile</button><button id="themeBtn">Light / dark</button><button id="logout">Log out</button>
+  </aside>
+  <div id="shade"></div>
+  <main>
+    <header><button id="menu" aria-label="Menu">☰</button><b id="who"></b><span id="left"></span><button id="retry">Retry</button><button id="export">Export</button></header>
+    <div id="body">
+      <div id="stage" hidden><div id="art"></div></div>
+      <div id="talk">
+        <div id="log" aria-live="polite"></div>
+        <form id="composer"><button type="button" id="mic" aria-label="Speak">🎤</button><textarea id="box" rows="1" maxlength="2000" placeholder="Ask something…"></textarea><button id="send" class="primary" aria-label="Send">➤</button></form>
+      </div>
+    </div>
+  </main>
+</div>
 </body></html>

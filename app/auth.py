@@ -1,8 +1,8 @@
-import asyncio, hashlib, hmac, os, secrets, time
+import asyncio, hashlib, hmac, os, re, secrets, time
 from argon2 import PasswordHasher
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
-from .db import q
+from .db import ROOT, hide, q
 from .mail import send
 
 router = APIRouter(prefix="/api")
@@ -14,7 +14,7 @@ EMAIL = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
 class Login(BaseModel):
-    username: str = Field(min_length=3, max_length=24, pattern=r"^\w+$")
+    username: str = Field(min_length=3, max_length=24, pattern=r"^[A-Za-z0-9_]+$")
     password: str = Field(min_length=8, max_length=128)
 
 
@@ -40,6 +40,15 @@ class Code(BaseModel):
 
 class Password(BaseModel):
     password: str = Field(max_length=128)
+
+
+DEFAULT_AVATAR = (ROOT / "static" / "default.jpg").read_bytes()
+
+
+def strong(password):
+    rules = (r".{8,}", r"[a-z]", r"[A-Z]", r"\d", r"[^A-Za-z0-9]")
+    if not all(re.search(r, password) for r in rules):
+        raise HTTPException(400, "Password doesn't meet the rules")
 
 
 def start_session(request, uid, hashed):
@@ -75,8 +84,8 @@ async def send_code(uid, email, purpose):
 
 async def use_code(email, code, purpose):
     rows = await q("UPDATE codes c SET attempts=attempts+1 FROM users u WHERE u.id=c.user_id "
-                   "AND lower(u.email)=lower(%s) AND c.purpose=%s AND c.attempts<5 "
-                   "AND c.sent_at > now() - interval '15 minutes' RETURNING c.user_id, c.code_hash", email, purpose)
+                   "AND u.email=%s AND c.purpose=%s AND c.attempts<5 "
+                   "AND c.sent_at > now() - interval '15 minutes' RETURNING c.user_id, c.code_hash", hide(email), purpose)
     if not rows or not hmac.compare_digest(rows[0]["code_hash"], digest(code)):
         raise HTTPException(400, "Wrong or expired code")
     await q("DELETE FROM codes WHERE user_id=%s AND purpose=%s", rows[0]["user_id"], purpose)
@@ -85,11 +94,13 @@ async def use_code(email, code, purpose):
 
 @router.post("/register")
 async def register(body: Register, request: Request):
+    strong(body.password)
     name, email = body.username.lower(), body.email.lower()
+    mail = hide(email)
     # an unverified sign-up can be redone (e.g. after a typo in the email)
     for old in await q("SELECT id,password_hash,lower(email) email, created_at < now() - interval '15 minutes' stale "
-                       "FROM users WHERE NOT verified AND email IS NOT NULL AND (username=%s OR lower(email)=%s)", name, email):
-        mine = old["email"] == email or old["stale"]
+                       "FROM users WHERE NOT verified AND email IS NOT NULL AND (username=%s OR lower(email)=%s)", name, mail):
+        mine = old["email"] == mail or old["stale"]
         if not mine:
             try:
                 mine = await asyncio.to_thread(ph.verify, old["password_hash"], body.password)
@@ -98,8 +109,8 @@ async def register(body: Register, request: Request):
         if mine:
             await q("DELETE FROM users WHERE id=%s", old["id"])
     hashed = await asyncio.to_thread(ph.hash, body.password)  # Argon2, salted
-    rows = await q("INSERT INTO users (username,email,password_hash) VALUES (%s,%s,%s) "
-                   "ON CONFLICT DO NOTHING RETURNING id", name, email, hashed)
+    rows = await q("INSERT INTO users (username,email,password_hash,avatar) VALUES (%s,%s,%s,%s) "
+                   "ON CONFLICT DO NOTHING RETURNING id", name, mail, hashed, DEFAULT_AVATAR)
     if not rows:
         raise HTTPException(409, "That username or email is taken")
     try:
@@ -112,7 +123,7 @@ async def register(body: Register, request: Request):
 
 @router.post("/send-code")
 async def resend(body: Mail):
-    rows = await q("SELECT id FROM users WHERE lower(email)=lower(%s)", body.email)
+    rows = await q("SELECT id FROM users WHERE email=%s", hide(body.email))
     if rows:
         await send_code(rows[0]["id"], body.email, body.purpose)
     return {"ok": True}
@@ -130,6 +141,7 @@ async def verify(body: Code, request: Request):
 async def reset(body: Code, request: Request):
     if len(body.password) < 8:
         raise HTTPException(400, "Password needs 8 or more characters")
+    strong(body.password)
     uid = await use_code(body.email, body.code, "reset")
     hashed = await asyncio.to_thread(ph.hash, body.password)
     await q("UPDATE users SET password_hash=%s, verified=true WHERE id=%s", hashed, uid)
@@ -152,12 +164,14 @@ async def check(rows, password, name):
 @router.post("/login")
 async def login(body: SignIn, request: Request):
     name = body.username.lower()
-    rows = await q("SELECT id,password_hash,email,verified FROM users WHERE username=%s OR lower(email)=%s", name, name)
+    rows = await q("SELECT id,password_hash,email,verified FROM users WHERE username=%s OR lower(email)=%s", name, hide(name))
     await check(rows, body.password, name)
     u = rows[0]
     if u["email"] and not u["verified"]:
-        await send_code(u["id"], u["email"], "verify")
-        return {"verify": u["email"]}
+        if "@" not in name:  # we can't read the stored email back
+            return {"verify": ""}
+        await send_code(u["id"], name, "verify")
+        return {"verify": name}
     start_session(request, u["id"], u["password_hash"])
     return {"ok": True}
 
@@ -186,9 +200,7 @@ async def set_avatar(request: Request):
 async def get_avatar(request: Request):
     uid = await current_user(request)
     data = (await q("SELECT avatar FROM users WHERE id=%s", uid))[0]["avatar"]
-    if not data:
-        raise HTTPException(404)
-    return Response(bytes(data), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+    return Response(bytes(data or DEFAULT_AVATAR), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @router.post("/delete-account")
