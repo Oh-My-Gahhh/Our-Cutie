@@ -90,7 +90,7 @@ There is no invite code, so anyone can sign up. Set spending limits on paid AI k
 
 ## Contact
 - Reddit: [u/yokeswaran_n](https://www.reddit.com/user/yokeswaran_n)
-- Discord user ID: [ohh-my-gahhh](https://discord.com/users/895560596064464956)
+- Discord user ID: [oh_my-gahhh_](https://discord.com/users/895560596064464956)
 
 ## License
 MIT, for the code only. Characters, names, art and models belong to their owners.
